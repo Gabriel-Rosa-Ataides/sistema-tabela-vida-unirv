@@ -1,42 +1,48 @@
 # Tabela de Vida Ecológica — UniRV
 
-Aplicação com frontend Angular, API NestJS e PostgreSQL. O script de banco fica em `backend/database/script.sql` (também há uma cópia em `script.sql`).
+Aplicação com frontend Angular, API NestJS e PostgreSQL. O script do banco fica em `backend/database/script.sql`; há uma cópia na raiz do projeto.
 
 ## Pré-requisitos
 
 - Node.js 20 ou superior e npm
-- PostgreSQL com o banco `tabela_vida` e o usuário `admin`
+- PostgreSQL 14 ou superior
+- Banco `tabela_vida` e usuário com permissão de acesso
 
-No ambiente local atual, o serviço do Windows está parado, mas o cluster existente pode ser iniciado manualmente na porta 5433. Isso mantém os dados existentes e não exige alterar o serviço do sistema:
+Em uma instalação nova, crie o usuário e o banco uma vez pelo `psql` ou pgAdmin. Troque o exemplo pela senha desejada:
 
-```powershell
-& 'C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe' start -D 'C:\Program Files\PostgreSQL\18\data' -o '-p 5433' -w
+```sql
+CREATE ROLE admin WITH LOGIN PASSWORD 'sua-senha';
+CREATE DATABASE tabela_vida OWNER admin;
 ```
 
-O terminal precisa estar dentro da pasta do projeto; executar `npm` em `C:\Users\Gabriel` resulta em `package.json` não encontrado.
-
-O backend cria as tabelas e carrega os dados iniciais ao iniciar, caso ainda não encontre o esquema. Para usar outras credenciais, defina `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` e `DB_NAME` no terminal antes de iniciar.
+O backend cria as tabelas e carrega os dados iniciais ao iniciar, caso o esquema ainda não exista. O terminal do PowerShell deve estar na raiz deste repositório.
 
 ## Executar
 
-Abra dois terminais. Em cada um, entre primeiro na pasta do projeto. No PowerShell da captura, os comandos completos são:
+Abra dois terminais na raiz do repositório.
+
+Terminal 1 — backend:
 
 ```powershell
-Set-Location "$env:USERPROFILE\.gemini\antigravity\scratch\sistema\backend"
-$env:PGPORT = '5433'
+Set-Location .\backend
+$env:PGHOST = '127.0.0.1'
+$env:PGPORT = '5432'
 $env:PGUSER = 'admin'
+$env:PGDATABASE = 'tabela_vida'
 $env:PGPASSWORD = Read-Host 'Senha do PostgreSQL'
 npm install
 npm run start:dev
 ```
 
+Terminal 2 — frontend:
+
 ```powershell
-Set-Location "$env:USERPROFILE\.gemini\antigravity\scratch\sistema\tabela-de-vida"
+Set-Location .\tabela-de-vida
 npm install
 npm start
 ```
 
-Abra `http://localhost:4200`. A API fica em `http://localhost:3000/api`.
+Abra `http://localhost:4200`. A API fica em `http://localhost:3000/api` e a verificação de conexão em `/api/health`.
 
 ## Funcionalidades
 
