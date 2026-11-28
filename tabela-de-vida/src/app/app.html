@@ -1,0 +1,51 @@
+<!-- Cobre: RF001-RF011, RNF004, RNF007 -->
+<div class="app-shell">
+  <header class="top-bar">
+    <div class="logo-area">
+      <span class="logo-icon">🌱</span>
+      <div>
+        <h1>Tabela de Vida Ecológica</h1>
+        <small>Análise de Fator-Chave — UniRV</small>
+      </div>
+    </div>
+    <nav class="tab-nav">
+      <button [class.active]="svc.abaAtiva() === 'cenarios'" (click)="svc.navegarParaAba('cenarios')">📋 Cenários</button>
+      <button [class.active]="svc.abaAtiva() === 'coleta'" (click)="svc.navegarParaAba('coleta')" [disabled]="!svc.cenarioAtivo()">🔬 Coleta</button>
+      <button [class.active]="svc.abaAtiva() === 'tabela-vida'" (click)="svc.navegarParaAba('tabela-vida')" [disabled]="!svc.cenarioAtivo()">📊 Tabela de Vida</button>
+      <button [class.active]="svc.abaAtiva() === 'tabela-media'" (click)="svc.navegarParaAba('tabela-media')" [disabled]="!svc.cenarioAtivo()">📈 Tabela Média</button>
+    </nav>
+    @if (svc.salvando()) {
+      <span class="saving-indicator">💾 Salvando...</span>
+    }
+  </header>
+
+  @if (svc.mensagemErro()) {
+    <div class="toast toast-error" (click)="svc.limparMensagens()">⚠️ {{ svc.mensagemErro() }}</div>
+  }
+  @if (svc.mensagemSucesso()) {
+    <div class="toast toast-success" (click)="svc.limparMensagens()">✅ {{ svc.mensagemSucesso() }}</div>
+  }
+
+  <main class="main-content">
+    @if (ctx.carregando() || svc.carregando()) {
+      <div class="loading-box">Carregando dados do PostgreSQL...</div>
+    } @else {
+      @switch (svc.abaAtiva()) {
+        @case ('cenarios') {
+          <app-tela-inicial-selecao />
+          <app-cenarios-analiticos />
+        }
+        @case ('coleta') {
+          <app-coleta-dados />
+        }
+        @case ('tabela-vida') {
+          <app-tabela-vida />
+        }
+        @case ('tabela-media') {
+          <app-tabela-media />
+        }
+      }
+    }
+  </main>
+</div>
+

@@ -1,0 +1,161 @@
+/* Cobre: RF001-RF011, RNF004, RNF007 */
+/* Estilos globais do Sistema Web de Tabela de Vida Ecológica (UniRV) */
+
+:root {
+  --bg-page: #f5f2eb;
+  --bg-surface: #ffffff;
+  --bg-sidebar: #1f2419;
+  --bg-sidebar-hover: #2c3323;
+  --accent-primary: #2f5d34;
+  --accent-primary-hover: #244a28;
+  --accent-gold: #b8860b;
+  --accent-gold-bg: #fef7e0;
+  --accent-danger: #b42318;
+  --accent-danger-bg: #fef3f2;
+  --text-main: #1d241b;
+  --text-muted: #5c6658;
+  --border-color: #dcd6c8;
+  --shadow-sm: 0 1px 3px rgba(24, 30, 20, 0.08);
+  --shadow-md: 0 8px 24px rgba(24, 30, 20, 0.12);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+  font-family: 'Cascadia Code', 'Consolas', monospace;
+}
+
+.card-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 16px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  color: var(--text-main);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #f3f0e8;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-primary-hover);
+}
+
+.btn-gold {
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+  color: #ffffff;
+}
+
+.btn-danger {
+  background: var(--accent-danger-bg);
+  border-color: #fecdca;
+  color: var(--accent-danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #fee4e2;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.badge-active {
+  background: #e6f4ea;
+  color: #1e6b34;
+  border: 1px solid #b7dfc2;
+}
+
+.badge-gold {
+  background: var(--accent-gold-bg);
+  color: #8a6100;
+  border: 1px solid #f2d586;
+}
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+table.data-table th,
+table.data-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+}
+
+table.data-table th {
+  background: #f8f6f0;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+
+table.data-table td.num,
+table.data-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
