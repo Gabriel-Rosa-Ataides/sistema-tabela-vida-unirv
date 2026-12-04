@@ -7,6 +7,11 @@ import { CenariosAnaliticosComponent } from './components/cenarios-analiticos/ce
 import { ColetaDadosComponent } from './components/coleta-dados/coleta-dados';
 import { TabelaVidaComponent } from './components/tabela-vida/tabela-vida';
 import { TabelaMediaComponent } from './components/tabela-media/tabela-media';
+import {
+  CorrelacaoFatorComponent,
+  GraficosFatorComponent,
+  MatrizKComponent,
+} from './components/analise-fator-chave/analise-fator-chave';
 
 @Component({
   selector: 'app-root',
@@ -17,6 +22,9 @@ import { TabelaMediaComponent } from './components/tabela-media/tabela-media';
     ColetaDadosComponent,
     TabelaVidaComponent,
     TabelaMediaComponent,
+    MatrizKComponent,
+    CorrelacaoFatorComponent,
+    GraficosFatorComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',

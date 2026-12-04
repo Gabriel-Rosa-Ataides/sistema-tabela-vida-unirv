@@ -13,6 +13,9 @@
       <button [class.active]="svc.abaAtiva() === 'coleta'" (click)="svc.navegarParaAba('coleta')" [disabled]="!svc.cenarioAtivo()">🔬 Coleta</button>
       <button [class.active]="svc.abaAtiva() === 'tabela-vida'" (click)="svc.navegarParaAba('tabela-vida')" [disabled]="!svc.cenarioAtivo()">📊 Tabela de Vida</button>
       <button [class.active]="svc.abaAtiva() === 'tabela-media'" (click)="svc.navegarParaAba('tabela-media')" [disabled]="!svc.cenarioAtivo()">📈 Tabela Média</button>
+      <button [class.active]="svc.abaAtiva() === 'matriz-k'" (click)="svc.navegarParaAba('matriz-k')" [disabled]="!svc.cenarioAtivo()">🧮 Aba 4 · Matriz k</button>
+      <button [class.active]="svc.abaAtiva() === 'correlacao'" (click)="svc.navegarParaAba('correlacao')" [disabled]="!svc.cenarioAtivo()">📐 Aba 5 · Pearson/ANOVA</button>
+      <button [class.active]="svc.abaAtiva() === 'grafico-fator'" (click)="svc.navegarParaAba('grafico-fator')" [disabled]="!svc.cenarioAtivo()">📉 Aba 6 · Fator-chave</button>
     </nav>
     @if (svc.salvando()) {
       <span class="saving-indicator">💾 Salvando...</span>
@@ -43,6 +46,15 @@
         }
         @case ('tabela-media') {
           <app-tabela-media />
+        }
+        @case ('matriz-k') {
+          <app-matriz-k />
+        }
+        @case ('correlacao') {
+          <app-correlacao-fator />
+        }
+        @case ('grafico-fator') {
+          <app-graficos-fator />
         }
       }
     }

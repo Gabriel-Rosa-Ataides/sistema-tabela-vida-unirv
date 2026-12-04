@@ -108,7 +108,10 @@ export type AbaSistema =
   | 'cenarios'
   | 'coleta'
   | 'tabela-vida'
-  | 'tabela-media';
+  | 'tabela-media'
+  | 'matriz-k'
+  | 'correlacao'
+  | 'grafico-fator';
 
 export type ModoImportacao = 'replace' | 'append' | 'single';
 

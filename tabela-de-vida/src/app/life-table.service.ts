@@ -6,6 +6,7 @@ import {
   computeAllPlotLifeTables,
   computeMeanLifeTable,
 } from './life-table.math';
+import { computeFactorAnalysis } from './factor-analysis.math';
 import {
   AbaSistema,
   AtualizarMetadadosPayload,
@@ -66,6 +67,10 @@ export class LifeTableService {
 
   public readonly meanLifeTable = computed<MeanLifeTableResult>(() =>
     computeMeanLifeTable(this.plotLifeTables(), this.fasesAtivas()),
+  );
+
+  public readonly factorAnalysis = computed(() =>
+    computeFactorAnalysis(this.plotLifeTables(), this.fasesAtivas()),
   );
 
   public setUseSpreadsheet100rx(valor: boolean): void {

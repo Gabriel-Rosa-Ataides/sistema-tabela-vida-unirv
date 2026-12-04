@@ -52,4 +52,7 @@ Abra `http://localhost:4200`. A API fica em `http://localhost:3000/api` e a veri
 - Mapa Leaflet, edição de coordenadas e realocação por clique
 - Importação de CSV/TSV e XLSX
 - Tabelas de vida por talhão e média, incluindo indicadores de mortalidade e MIx
+- Aba 4: matriz de kx e Ktotal por talhão, com média e erro padrão
+- Aba 5: correlação de Pearson com teste t e p-valor, além da ANOVA da regressão por estágio
+- Aba 6: inclinações bi, indicação do estágio crítico e gráficos SVG de dispersão com reta de regressão
 - Imagens locais de culturas e pragas em `tabela-de-vida/public/assets`
