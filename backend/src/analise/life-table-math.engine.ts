@@ -63,6 +63,56 @@ export interface ResultadoAnaliseEcologica {
   usarPlanilha: boolean;
   tabelasPorTalhao: TabelaVidaTalhaoResultado[];
   tabelaMedia: TabelaMediaResultado;
+  analiseFatorChave: AnaliseFatorChaveResultado;
+}
+
+export interface AnaliseFatorChaveResultado {
+  n: number;
+  matrizK: { numeroTalhao: number; Ktotal: number; porFase: Record<string, number> }[];
+  resumoK: { codigoFase: string; soma: number; media: number; desvioPadrao: number; erroPadrao: number; percentualKtotal: number }[];
+  correlacaoEntreFases: { faseA: string; faseB: string; r: number | null }[];
+  porFase: { codigoFase: string; bi: number; r: number; r2: number; intercepto: number; erroPadraoIntercepto: number; erroPadraoBi: number; tIntercepto: number | null; pIntercepto: number | null; t: number | null; p: number | null; somaQuadradosRegressao: number; somaQuadradosErro: number; somaQuadradosTotal: number; glRegressao: number; glErro: number; F: number | null; pAnova: number | null; ic95Intercepto: [number, number] | null; ic95Bi: [number, number] | null }[];
+  faseCritica: string | null;
+  ranking: { criterio: string; codigoFase: string; valor: number; posicao: number }[];
+}
+
+function logGamma(z: number): number {
+  const coefficients = [676.5203681218851, -1259.1392167224028, 771.3234287776531, -176.6150291621406, 12.507343278686905, -0.13857109526572012, 9.984369578019572e-6, 1.5056327351493116e-7];
+  if (z < 0.5) return Math.log(Math.PI) - Math.log(Math.sin(Math.PI * z)) - logGamma(1 - z);
+  const shifted = z - 1;
+  let x = 0.9999999999998099;
+  coefficients.forEach((coefficient, index) => { x += coefficient / (shifted + index + 1); });
+  const t = shifted + coefficients.length - 0.5;
+  return 0.9189385332046727 + (shifted + 0.5) * Math.log(t) - t + Math.log(x);
+}
+
+function betaFraction(a: number, b: number, x: number): number {
+  const qab = a + b; const qap = a + 1; const qam = a - 1; const tiny = 1e-300;
+  let c = 1; let d = 1 - (qab * x) / qap; if (Math.abs(d) < tiny) d = tiny; d = 1 / d; let h = d;
+  for (let m = 1; m <= 200; m++) {
+    const m2 = 2 * m;
+    let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < tiny) d = tiny; c = 1 + aa / c; if (Math.abs(c) < tiny) c = tiny; d = 1 / d; h *= d * c;
+    aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < tiny) d = tiny; c = 1 + aa / c; if (Math.abs(c) < tiny) c = tiny; d = 1 / d; const delta = d * c; h *= delta; if (Math.abs(delta - 1) < 3e-14) break;
+  }
+  return h;
+}
+
+function betaRegularizada(x: number, a: number, b: number): number {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const front = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log1p(-x));
+  const result = x < (a + 1) / (a + b + 2) ? (front * betaFraction(a, b, x)) / a : 1 - (front * betaFraction(b, a, 1 - x)) / b;
+  return Math.max(0, Math.min(1, result));
+}
+
+function pBilateralT(t: number, gl: number): number {
+  if (gl <= 0) return 1; return betaRegularizada(gl / (gl + t * t), gl / 2, 0.5);
+}
+
+function pCaudaF(f: number, glNumerador: number, glDenominador: number): number {
+  if (glNumerador <= 0 || glDenominador <= 0 || Number.isNaN(f)) return 1;
+  if (f === Number.POSITIVE_INFINITY) return 0;
+  const x = (glNumerador * f) / (glNumerador * f + glDenominador);
+  return Math.max(0, Math.min(1, 1 - betaRegularizada(x, glNumerador / 2, glDenominador / 2)));
 }
 
 // Motor matemático responsável pelos cálculos da Tabela de Vida Ecológica
@@ -294,12 +344,91 @@ export class LifeTableMathEngine {
       this.computeLifeTableForPlot(talhao, fases, usarPlanilha, l0Referencia),
     );
     const tabelaMedia = this.computeMeanLifeTable(tabelasPorTalhao, fases);
+    const analiseFatorChave = this.computeFactorAnalysis(tabelasPorTalhao, tabelaMedia, fases);
 
     return {
       usarPlanilha,
       tabelasPorTalhao,
       tabelaMedia,
+      analiseFatorChave,
     };
+  }
+
+  private computeFactorAnalysis(
+    tabelas: TabelaVidaTalhaoResultado[],
+    media: TabelaMediaResultado,
+    fases: Pick<CenarioFaseModel, 'codigoFase' | 'label' | 'ordem' | 'isTerminal'>[],
+  ): AnaliseFatorChaveResultado {
+    const fasesAtivas = [...fases].sort((a, b) => a.ordem - b.ordem).filter((fase) => !fase.isTerminal);
+    const kTotalSoma = tabelas.reduce((total, talhao) => total + talhao.kTotal, 0);
+    const matrizK = tabelas.map((talhao) => ({
+      numeroTalhao: talhao.numeroTalhao,
+      Ktotal: talhao.kTotal,
+      porFase: Object.fromEntries(fasesAtivas.map((fase) => [fase.codigoFase, talhao.linhas.find((linha) => linha.codigoFase === fase.codigoFase)?.kx ?? 0])),
+    }));
+    const resumoK = fasesAtivas.map((fase) => {
+      const valores = tabelas.map((talhao) => talhao.linhas.find((linha) => linha.codigoFase === fase.codigoFase)?.kx ?? 0);
+      const resumo = this.calcularEstatisticas(valores);
+      const soma = valores.reduce((total, valor) => total + valor, 0);
+      return { codigoFase: fase.codigoFase, soma, media: resumo.media, desvioPadrao: resumo.desvioPadrao, erroPadrao: resumo.erroPadrao,
+        percentualKtotal: kTotalSoma > 0 ? (soma / kTotalSoma) * 100 : 0 };
+    });
+    const correlacaoEntreFases: AnaliseFatorChaveResultado['correlacaoEntreFases'] = [];
+    fasesAtivas.forEach((faseA, i) => fasesAtivas.slice(0, i + 1).forEach((faseB) => {
+      const valoresA = tabelas.map((talhao) => talhao.linhas.find((linha) => linha.codigoFase === faseA.codigoFase)?.kx ?? 0);
+      const valoresB = tabelas.map((talhao) => talhao.linhas.find((linha) => linha.codigoFase === faseB.codigoFase)?.kx ?? 0);
+      correlacaoEntreFases.push({ faseA: faseA.codigoFase, faseB: faseB.codigoFase, r: faseA.codigoFase === faseB.codigoFase ? 1 : this.pearson(valoresA, valoresB) });
+    }));
+    const porFase = fasesAtivas.map((fase) => {
+      const pares = tabelas.map((talhao) => ({ x: talhao.kTotal, y: talhao.linhas.find((linha) => linha.codigoFase === fase.codigoFase)?.kx ?? 0 }));
+      const n = pares.length; const glErro = n - 2;
+      const xbar = n ? pares.reduce((s, p) => s + p.x, 0) / n : 0;
+      const ybar = n ? pares.reduce((s, p) => s + p.y, 0) / n : 0;
+      const sxx = pares.reduce((s, p) => s + (p.x - xbar) ** 2, 0);
+      const syy = pares.reduce((s, p) => s + (p.y - ybar) ** 2, 0);
+      const sxy = pares.reduce((s, p) => s + (p.x - xbar) * (p.y - ybar), 0);
+      const bi = sxx > 0 ? sxy / sxx : 0; const intercepto = ybar - bi * xbar;
+      const r = sxx > 0 && syy > 0 ? Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy))) : 0;
+      const ssReg = pares.reduce((s, p) => s + (intercepto + bi * p.x - ybar) ** 2, 0);
+      const ssErro = pares.reduce((s, p) => s + (p.y - (intercepto + bi * p.x)) ** 2, 0);
+      const mse = glErro > 0 ? ssErro / glErro : 0;
+      const f = mse > 0 ? ssReg / mse : (ssReg > 0 ? Number.POSITIVE_INFINITY : 0);
+      const t = n > 2 && Math.abs(r) < 1 ? (r * Math.sqrt(glErro)) / Math.sqrt(Math.max(1e-30, 1 - r * r)) : n > 2 && Math.abs(r) === 1 ? Math.sign(r) * Number.POSITIVE_INFINITY : null;
+      const erroBi = sxx > 0 && glErro > 0 ? Math.sqrt(mse / sxx) : 0;
+      const erroA = sxx > 0 && glErro > 0 ? Math.sqrt(mse * (1 / n + (xbar ** 2) / sxx)) : 0;
+      const tA = erroA > 0 ? intercepto / erroA : null;
+      const tCritico = this.tCritico95(glErro);
+      return { codigoFase: fase.codigoFase, bi, r, r2: r * r, intercepto, erroPadraoIntercepto: erroA, erroPadraoBi: erroBi, tIntercepto: tA,
+        pIntercepto: tA === null ? null : (Number.isFinite(tA) ? pBilateralT(tA, glErro) : 0), t,
+        p: t === null ? null : (Number.isFinite(t) ? pBilateralT(t, glErro) : 0), somaQuadradosRegressao: ssReg,
+        somaQuadradosErro: ssErro, somaQuadradosTotal: syy, glRegressao: 1, glErro: Math.max(0, glErro), F: n > 2 ? f : null,
+        pAnova: n > 2 ? pCaudaF(f, 1, glErro) : null,
+        ic95Intercepto: sxx > 0 && glErro > 0 ? [intercepto - tCritico * erroA, intercepto + tCritico * erroA] as [number, number] : null,
+        ic95Bi: sxx > 0 && glErro > 0 ? [bi - tCritico * erroBi, bi + tCritico * erroBi] as [number, number] : null };
+    });
+    const faseCritica = porFase.filter((fase) => fase.bi > 0).sort((a, b) => b.bi - a.bi)[0]?.codigoFase ?? null;
+    const criterios: { criterio: string; valor: (fase: typeof porFase[number]) => number }[] = [
+      { criterio: 'podoler_varley', valor: (fase) => fase.bi + Math.abs(fase.r) },
+      { criterio: 'MIx', valor: (fase) => media.linhas.find((linha) => linha.codigoFase === fase.codigoFase)?.MIx ?? 0 },
+      { criterio: 'potencial_aumento', valor: (fase) => { const sx = media.linhas.find((linha) => linha.codigoFase === fase.codigoFase)?.Sx ?? 0; return sx > 0 ? 1 / sx : 0; } },
+      { criterio: 'determinacao', valor: (fase) => fase.r2 },
+    ];
+    const ranking = criterios.flatMap(({ criterio, valor }) => porFase.map((fase) => ({ criterio, codigoFase: fase.codigoFase, valor: valor(fase) }))
+      .sort((a, b) => b.valor - a.valor).map((fase, index) => ({ ...fase, posicao: index + 1 })));
+    return { n: tabelas.length, matrizK, resumoK, correlacaoEntreFases, porFase, faseCritica, ranking };
+  }
+
+  private pearson(a: number[], b: number[]): number | null {
+    if (a.length !== b.length || a.length < 2) return null;
+    const ma = a.reduce((s, v) => s + v, 0) / a.length; const mb = b.reduce((s, v) => s + v, 0) / b.length;
+    const cov = a.reduce((s, v, i) => s + (v - ma) * (b[i] - mb), 0);
+    const va = a.reduce((s, v) => s + (v - ma) ** 2, 0); const vb = b.reduce((s, v) => s + (v - mb) ** 2, 0);
+    return va > 0 && vb > 0 ? cov / Math.sqrt(va * vb) : 0;
+  }
+
+  private tCritico95(gl: number): number {
+    const tabela = [0, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042];
+    return tabela[gl] ?? 1.96;
   }
 
   private calcularEstatisticas(valores: number[]): {

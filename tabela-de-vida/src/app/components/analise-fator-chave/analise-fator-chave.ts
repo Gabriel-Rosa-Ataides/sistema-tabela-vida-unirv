@@ -2,7 +2,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { LifeTableService } from '../../life-table.service';
-import { FactorStageResult } from '../../factor-analysis.math';
+import { FactorStageResult, twoSidedTProbability } from '../../factor-analysis.math';
 
 @Component({
   selector: 'app-matriz-k',
@@ -140,6 +140,14 @@ export class MatrizKComponent {
           }</tbody>
         </table></div>
         <p class="footnote">ANOVA: H₀: inclinação bᵢ = 0. SQ = soma de quadrados; QM = SQ/gl; F = QM da regressão ÷ QM do resíduo.</p>
+        <header><h2>Coeficientes da regressão e IC 95%</h2><p>Estimativas e inferência bilateral com gl = n − 2.</p></header>
+        <div class="table-scroll card-box"><table class="data-table">
+          <thead><tr><th>Estágio</th><th>Coeficiente</th><th class="num">Estimativa</th><th class="num">Erro padrão</th><th class="num">t</th><th class="num">p</th><th class="num">IC 95% inferior</th><th class="num">IC 95% superior</th></tr></thead>
+          <tbody>@for (fase of svc.factorAnalysis().porFase; track fase.codigoFase) {
+            <tr><th rowspan="2">{{ fase.codigoFase }} · {{ fase.label }}</th><td>Interseção (a)</td><td class="num mono">{{ formatar(fase.intercepto) }}</td><td class="num mono">{{ formatar(inferencia(fase).seA) }}</td><td class="num mono">{{ formatar(inferencia(fase).tA) }}</td><td class="num mono">{{ formatarProb(inferencia(fase).pA) }}</td><td class="num mono">{{ formatar(inferencia(fase).aInferior) }}</td><td class="num mono">{{ formatar(inferencia(fase).aSuperior) }}</td></tr>
+            <tr><td>Inclinação (b)</td><td class="num mono">{{ formatar(fase.bi) }}</td><td class="num mono">{{ formatar(fase.erroPadraoBi) }}</td><td class="num mono">{{ formatar(inferencia(fase).tB) }}</td><td class="num mono">{{ formatarProb(inferencia(fase).pB) }}</td><td class="num mono">{{ formatar(inferencia(fase).bInferior) }}</td><td class="num mono">{{ formatar(inferencia(fase).bSuperior) }}</td></tr>
+          }</tbody>
+        </table></div>
       </section>
     }
   `,
@@ -151,6 +159,28 @@ export class MatrizKComponent {
 })
 export class CorrelacaoFatorComponent {
   public readonly svc = inject(LifeTableService);
+  public inferencia(fase: FactorStageResult): { seA: number | null; tA: number | null; pA: number | null; aInferior: number | null; aSuperior: number | null; tB: number | null; pB: number | null; bInferior: number | null; bSuperior: number | null } {
+    const pontos = fase.pontos;
+    const n = pontos.length;
+    const gl = n - 2;
+    const vazio = { seA: null, tA: null, pA: null, aInferior: null, aSuperior: null, tB: null, pB: null, bInferior: null, bSuperior: null };
+    if (gl <= 0) return vazio;
+    const mediaX = pontos.reduce((soma, ponto) => soma + ponto.kTotal, 0) / n;
+    const sxx = pontos.reduce((soma, ponto) => soma + (ponto.kTotal - mediaX) ** 2, 0);
+    if (sxx <= 0) return vazio;
+    const qmErro = fase.somaQuadradosErro / gl;
+    const seA = Math.sqrt(qmErro * (1 / n + (mediaX ** 2) / sxx));
+    const seB = Math.sqrt(qmErro / sxx);
+    const tA = seA > 0 ? fase.intercepto / seA : null;
+    const tB = seB > 0 ? fase.bi / seB : null;
+    const critico = this.tCritico95(gl);
+    return { seA, tA, pA: tA === null ? null : twoSidedTProbability(tA, gl), aInferior: fase.intercepto - critico * seA, aSuperior: fase.intercepto + critico * seA,
+      tB, pB: tB === null ? fase.pAnova : twoSidedTProbability(tB, gl), bInferior: fase.bi - critico * seB, bSuperior: fase.bi + critico * seB };
+  }
+  private tCritico95(gl: number): number {
+    const tabela = [0, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042];
+    return tabela[gl] ?? 1.96;
+  }
   public correlacaoFases(faseA: string, faseB: string): number | null {
     if (faseA === faseB) return 1;
     const talhoes = this.svc.plotLifeTables();

@@ -127,6 +127,10 @@ function pTwoSidedT(t: number, degreesFreedom: number): number {
   return clampProbability(regularizedBeta(x, degreesFreedom / 2, 0.5));
 }
 
+export function twoSidedTProbability(t: number, degreesFreedom: number): number {
+  return pTwoSidedT(t, degreesFreedom);
+}
+
 function pRightF(f: number, df1: number, df2: number): number {
   if (df1 <= 0 || df2 <= 0 || Number.isNaN(f)) return 1;
   if (f === Number.POSITIVE_INFINITY) return 0;

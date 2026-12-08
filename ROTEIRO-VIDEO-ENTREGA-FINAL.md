@@ -66,7 +66,7 @@
 
 ### 8:30–10:15 — TS-10: matriz k, Pearson e ANOVA
 
-**Na tela:** abra a matriz k e mostre talhões, fases, Ktotal e resumos estatísticos. Na aba Pearson/ANOVA, mostre a matriz triangular entre fases, correlações por estágio e a decomposição de regressão, resíduo e total.
+**Na tela:** abra a matriz k e mostre talhões, fases, Ktotal e resumos estatísticos. Na aba Pearson/ANOVA, mostre a matriz triangular entre fases, correlações por estágio, a decomposição de regressão/resíduo/total e a tabela dos coeficientes com intervalos de confiança de 95%.
 
 **Fala:** “A matriz relaciona os valores kx e Ktotal por talhão, com média, desvio padrão e erro padrão. A aba seguinte mostra correlação de Pearson entre fases e a relação do kx com Ktotal, além dos componentes da ANOVA por estágio. A leitura dos resultados depende do número de talhões e da variação observada nos dados.”
 

@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { ApiException } from '../common/exceptions/api.exception';
 import { CenarioAnaliticoModel } from '../models/domain-models';
+import { LifeTableMathEngine, ResultadoAnaliseEcologica } from '../analise/life-table-math.engine';
 import { CenarioService } from './cenario.service';
 import { AtualizarContagemDto } from './dto/atualizar-contagem.dto';
 import { AtualizarMetadadosDto } from './dto/atualizar-metadados.dto';
@@ -24,7 +25,10 @@ import { SincronizarColetaDto } from './dto/sincronizar-coleta.dto';
 // Controlador REST para criação, listagem, edição, duplicação e exclusão de cenários analíticos.
 @Controller('cenarios')
 export class CenarioController {
-  constructor(private readonly cenarioService: CenarioService) {}
+  constructor(
+    private readonly cenarioService: CenarioService,
+    private readonly mathEngine: LifeTableMathEngine,
+  ) {}
 
   @Get()
   public async listarCenarios(): Promise<CenarioAnaliticoModel[]> {
@@ -32,8 +36,12 @@ export class CenarioController {
   }
 
   @Get(':id')
-  public async buscarCenario(@Param('id') id: string): Promise<CenarioAnaliticoModel> {
-    return this.cenarioService.buscarCenarioPorId(id);
+  public async buscarCenario(@Param('id') id: string): Promise<CenarioAnaliticoModel & { analiseEcologica: ResultadoAnaliseEcologica }> {
+    const cenario = await this.cenarioService.buscarCenarioPorId(id);
+    return {
+      ...cenario,
+      analiseEcologica: this.mathEngine.computeCompleteAnalysis(cenario.talhoes, cenario.fases),
+    };
   }
 
   @Post()
