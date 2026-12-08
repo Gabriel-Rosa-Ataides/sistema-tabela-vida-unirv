@@ -56,6 +56,21 @@
   }
 }
 
+.active-scenario-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 8px 20px;
+  background: #f4f7f0;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 12px;
+
+  strong { font-size: 13px; }
+  span { color: var(--text-muted); }
+}
+
 .saving-indicator {
   margin-left: auto;
   font-size: 12px;

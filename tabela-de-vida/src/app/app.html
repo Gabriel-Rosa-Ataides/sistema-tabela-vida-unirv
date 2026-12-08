@@ -23,6 +23,15 @@
     }
   </header>
 
+  @if (svc.cenarioAtivo(); as cenario) {
+    <section class="active-scenario-context" aria-label="Contexto do cenário ativo">
+      <strong>{{ cenario.nome }}</strong>
+      <span>{{ cenario.culturaNome || cenario.culturaId }} × {{ cenario.pragaNome || cenario.pragaId }}</span>
+      <span>{{ cenario.numTalhoes }} talhões</span>
+      <span>{{ cenario.numAmostrasPorTalhao }} amostras/talhão</span>
+    </section>
+  }
+
   @if (svc.mensagemErro()) {
     <div class="toast toast-error" (click)="svc.limparMensagens()">⚠️ {{ svc.mensagemErro() }}</div>
   }

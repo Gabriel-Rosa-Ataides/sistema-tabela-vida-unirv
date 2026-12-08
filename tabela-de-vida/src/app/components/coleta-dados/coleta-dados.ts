@@ -164,6 +164,8 @@ export class ColetaDadosComponent implements AfterViewInit, OnDestroy {
   @ViewChild('mapContainer') public mapContainerRef!: ElementRef<HTMLDivElement>;
   private map: L.Map | null = null;
   private markersLayer: L.LayerGroup | null = null;
+  private mapInitTimer: ReturnType<typeof setTimeout> | null = null;
+  private destroyed = false;
 
   public novaFaseNome = '';
   public mostrarImportModal = signal(false);
@@ -186,11 +188,26 @@ export class ColetaDadosComponent implements AfterViewInit, OnDestroy {
   public readonly talhaoAtual = computed(() => this.svc.talhaoAtual());
 
   public ngAfterViewInit(): void {
-    setTimeout(() => this.inicializarMapa(), 100);
+    this.mapInitTimer = setTimeout(() => {
+      this.mapInitTimer = null;
+      if (!this.destroyed) this.inicializarMapa();
+    }, 100);
   }
 
   public ngOnDestroy(): void {
+    this.destroyed = true;
+    if (this.mapInitTimer !== null) {
+      clearTimeout(this.mapInitTimer);
+      this.mapInitTimer = null;
+    }
+    // Encerrar pan/zoom antes de remover o container evita que o timer de
+    // transição do Leaflet acesse um mapa já desmontado ao trocar de aba.
+    this.map?.stop();
+    this.map?.off();
+    this.markersLayer?.clearLayers();
     this.map?.remove();
+    this.markersLayer = null;
+    this.map = null;
   }
 
   public getCellValue(talhao: { contagens: Record<string, number[]> }, fase: string, idx: number): number {
@@ -267,11 +284,17 @@ export class ColetaDadosComponent implements AfterViewInit, OnDestroy {
   }
 
   private inicializarMapa(): void {
-    if (!this.mapContainerRef?.nativeElement) return;
+    if (this.destroyed || !this.mapContainerRef?.nativeElement) return;
     const areas = this.ctx.areasUnirv();
     const centro = areas.length > 0 ? [areas[0].latitude, areas[0].longitude] as [number, number] : [-17.7865, -50.962] as [number, number];
 
-    this.map = L.map(this.mapContainerRef.nativeElement).setView(centro, 14);
+    this.map = L.map(this.mapContainerRef.nativeElement, {
+      // A aba desmonta o componente ao navegar. Zoom animado agenda um callback
+      // de 250 ms no Leaflet e pode tentar mover o mapa depois do remove().
+      zoomAnimation: false,
+      fadeAnimation: false,
+      markerZoomAnimation: false,
+    }).setView(centro, 14);
 
     const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       attribution: '© Esri',
