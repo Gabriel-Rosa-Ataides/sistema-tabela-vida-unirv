@@ -16,6 +16,7 @@
       <button [class.active]="svc.abaAtiva() === 'matriz-k'" (click)="svc.navegarParaAba('matriz-k')" [disabled]="!svc.cenarioAtivo()">🧮 Aba 4 · Matriz k</button>
       <button [class.active]="svc.abaAtiva() === 'correlacao'" (click)="svc.navegarParaAba('correlacao')" [disabled]="!svc.cenarioAtivo()">📐 Aba 5 · Pearson/ANOVA</button>
       <button [class.active]="svc.abaAtiva() === 'grafico-fator'" (click)="svc.navegarParaAba('grafico-fator')" [disabled]="!svc.cenarioAtivo()">📉 Aba 6 · Fator-chave</button>
+      <button [class.active]="svc.abaAtiva() === 'ranking'" (click)="svc.navegarParaAba('ranking')" [disabled]="!svc.cenarioAtivo()">🏆 Aba 7 · Ranking</button>
     </nav>
     @if (svc.salvando()) {
       <span class="saving-indicator">💾 Salvando...</span>
@@ -55,6 +56,9 @@
         }
         @case ('grafico-fator') {
           <app-graficos-fator />
+        }
+        @case ('ranking') {
+          <app-ranking-fator />
         }
       }
     }

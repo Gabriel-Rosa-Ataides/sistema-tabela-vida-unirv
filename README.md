@@ -1,58 +1,67 @@
 # Tabela de Vida Ecológica — UniRV
 
-Aplicação com frontend Angular, API NestJS e PostgreSQL. O script do banco fica em `backend/database/script.sql`; há uma cópia na raiz do projeto.
+Aplicação de análise ecológica com **frontend Angular 19**, **API NestJS 10** e **PostgreSQL**. A atividade deve ser demonstrada no navegador com a API e o banco ativos.
 
-## Pré-requisitos
+## Requisitos
 
-- Node.js 20 ou superior e npm
-- PostgreSQL 14 ou superior
-- Banco `tabela_vida` e usuário com permissão de acesso
+- Node.js 20+ e npm
+- PostgreSQL 14+
+- Banco `tabela_vida` e usuário `admin` com acesso
 
-Em uma instalação nova, crie o usuário e o banco uma vez pelo `psql` ou pgAdmin. Troque o exemplo pela senha desejada:
+Crie o usuário e banco uma única vez no PostgreSQL (substitua pela senha definida na instalação):
 
 ```sql
 CREATE ROLE admin WITH LOGIN PASSWORD 'sua-senha';
 CREATE DATABASE tabela_vida OWNER admin;
 ```
 
-O backend cria as tabelas e carrega os dados iniciais ao iniciar, caso o esquema ainda não exista. O terminal do PowerShell deve estar na raiz deste repositório.
+O backend usa `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` e `PGDATABASE` (também aceita os nomes `DB_*`). Padrões: `127.0.0.1:5432`, usuário `admin`, banco `tabela_vida`. A senha não fica armazenada no repositório.
 
-## Executar
+## Executar no Windows
 
-Abra dois terminais na raiz do repositório.
-
-Terminal 1 — backend:
+Instale as dependências uma vez em dois terminais na pasta do projeto:
 
 ```powershell
-Set-Location .\backend
-$env:PGHOST = '127.0.0.1'
-$env:PGPORT = '5432'
-$env:PGUSER = 'admin'
-$env:PGDATABASE = 'tabela_vida'
-$env:PGPASSWORD = Read-Host 'Senha do PostgreSQL'
-npm install
-npm run start:dev
+Set-Location .\backend; npm install
+Set-Location ..\tabela-de-vida; npm install
 ```
 
-Terminal 2 — frontend:
+Depois, abra dois terminais na raiz e execute:
 
 ```powershell
-Set-Location .\tabela-de-vida
-npm install
-npm start
+.\start-backend.ps1
 ```
 
-Abra `http://localhost:4200`. A API fica em `http://localhost:3000/api` e a verificação de conexão em `/api/health`.
+Informe a senha do PostgreSQL quando solicitada. Em outro terminal:
 
-## Funcionalidades
+```powershell
+.\start-frontend.ps1
+```
 
-- Assistente de cultura, praga e configuração do cenário
-- Central para pesquisar, editar, duplicar e excluir cenários
-- Coleta por talhão e fase, com matriz de contagens
-- Mapa Leaflet, edição de coordenadas e realocação por clique
-- Importação de CSV/TSV e XLSX
-- Tabelas de vida por talhão e média, incluindo indicadores de mortalidade e MIx
-- Aba 4: matriz de kx e Ktotal por talhão, com média e erro padrão
-- Aba 5: correlação de Pearson com teste t e p-valor, além da ANOVA da regressão por estágio
-- Aba 6: inclinações bi, indicação do estágio crítico e gráficos SVG de dispersão com reta de regressão
-- Imagens locais de culturas e pragas em `tabela-de-vida/public/assets`
+Abra `http://localhost:4200`. A API está em `http://localhost:3000/api` e a saúde/conexão com o banco pode ser conferida em `http://localhost:3000/api/health`.
+
+## Executar no Linux/macOS
+
+Defina `PGPASSWORD` no ambiente do terminal e rode `./start-backend.sh`. Em outro terminal, rode `./start-frontend.sh`. Instale as dependências de `backend` e `tabela-de-vida` com `npm install` antes da primeira execução.
+
+## Banco e dados
+
+O backend inicializa o esquema e os dados de referência somente quando a tabela `public.culturas` ainda não existe. O arquivo [`script.sql`](script.sql) contém comandos `DROP TABLE`; **não o execute novamente sobre uma base com dados que deseja preservar**. Na máquina local, informe a senha usada para o usuário PostgreSQL `admin` ao iniciar o backend.
+
+## Entregas incluídas
+
+- Assistente de cultura, praga e dimensionamento de cenário
+- Central de cenários com busca, metadados, duplicação e exclusão
+- Coleta com fases, talhões, contagens e importação CSV/TSV/Excel
+- Mapa Leaflet, áreas experimentais e coordenadas de amostras
+- Tabelas de vida por talhão e média, com MIx
+- Matriz kx/Ktotal, análise de Pearson e ANOVA, gráficos SVG e ranking por critério
+
+## Verificação de build
+
+```powershell
+Set-Location .\backend; npm run build
+Set-Location ..\tabela-de-vida; npm run build
+```
+
+O aviso de bundle CommonJS do Leaflet durante o build Angular é informativo; o build é concluído.

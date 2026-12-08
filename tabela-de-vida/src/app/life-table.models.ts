@@ -111,7 +111,8 @@ export type AbaSistema =
   | 'tabela-media'
   | 'matriz-k'
   | 'correlacao'
-  | 'grafico-fator';
+  | 'grafico-fator'
+  | 'ranking';
 
 export type ModoImportacao = 'replace' | 'append' | 'single';
 

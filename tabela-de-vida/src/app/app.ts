@@ -10,6 +10,7 @@ import { TabelaMediaComponent } from './components/tabela-media/tabela-media';
 import {
   CorrelacaoFatorComponent,
   GraficosFatorComponent,
+  RankingFatorComponent,
   MatrizKComponent,
 } from './components/analise-fator-chave/analise-fator-chave';
 
@@ -25,6 +26,7 @@ import {
     MatrizKComponent,
     CorrelacaoFatorComponent,
     GraficosFatorComponent,
+    RankingFatorComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
