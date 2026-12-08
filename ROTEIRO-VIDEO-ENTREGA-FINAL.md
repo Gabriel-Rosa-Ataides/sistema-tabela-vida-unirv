@@ -9,7 +9,9 @@
 ## Antes de gravar
 
 - Inicie PostgreSQL, API e Angular; confirme `/api/health` com `"banco":"conectado"` e abra `http://localhost:4200`.
-- Deixe preparados os cenários de Soja/Percevejo-marrom, Milho/Cigarrinha e Algodão; use um cenário de teste que possa ser removido depois.
+- O catálogo do assistente contém Milho → Cigarrinha-do-milho (*Dalbulus maidis*), confirmado na aplicação. A lista atual de cenários salvos tem Milho → Lagarta-do-cartucho; crie antes da gravação um cenário próprio para Cigarrinha pelo assistente. Não confunda as duas pragas.
+- A planilha `dados.xlsx` apresenta fases `Ovo`, `N1` a `N4`, mas não identifica explicitamente a praga. Só a use como coleta da Cigarrinha se você confirmar que os dados são desse ensaio; caso contrário, registre dados próprios ou explique que está demonstrando a estrutura do sistema.
+- Deixe preparados Soja/Percevejo-marrom, Milho/Cigarrinha e Algodão; use um cenário de teste que possa ser removido depois.
 - Separe um arquivo de importação TSV com fases e contagens válidas. Evite executar os casos destrutivos sobre os cenários originais.
 - Grave em 720p ou 1080p, maximize o navegador e feche notificações. Não mostre a senha do banco.
 - O build atual de frontend e backend foi conferido. A gravação ainda precisa confirmar o funcionamento dos serviços locais e os fluxos na interface.
@@ -24,15 +26,15 @@
 
 ### 0:45–1:35 — TS-01: navegação, contexto e reatividade
 
-**Na tela:** selecione o cenário de Soja, percorra as abas 0 a 7 e depois selecione Milho; abra as abas de coleta, tabela e análise.
+**Na tela:** selecione o cenário de Soja, percorra as abas 0 a 7 e depois selecione o cenário Milho/Cigarrinha criado no assistente; abra coleta, tabela e análise.
 
 **Fala:** “O contexto acompanha o cenário ativo. Ao trocar entre Soja e Milho, as telas e análises acompanham o respectivo conjunto de talhões. A edição da coleta alimenta os cálculos das abas analíticas.”
 
 ### 1:35–2:20 — TS-03: assistente e dimensionamento
 
-**Na tela:** percorra as etapas cultura, praga e configuração. Informe um cenário de demonstração com poucos talhões e amostras; mostre o total de pontos e escolha dados demo ou planilha zerada. Use o cenário de teste preparado.
+**Na tela:** escolha Milho, avance e selecione Cigarrinha-do-milho (*Dalbulus maidis*); configure o cenário, responsável, área, talhões e amostras. Confira o total de pontos. Crie o cenário com a fonte de dados que você conseguiu validar e confirme que ele aparece na central.
 
-**Fala:** “O assistente filtra as pragas pela cultura escolhida e calcula o esforço amostral pelo produto de talhões e amostras. Para o vídeo, vou criar um cenário temporário e verificar que ele passa a aparecer na central.”
+**Fala:** “Ao escolher Milho, o assistente oferece Cigarrinha-do-milho, *Dalbulus maidis*, além de outras pragas do catálogo. O cenário salvo que já existia era de Lagarta-do-cartucho; agora criei este cenário específico para Cigarrinha. O sistema calcula o esforço amostral pelo produto de talhões e amostras.”
 
 ### 2:20–3:35 — TS-04 e TS-05: central, busca e ciclo do cenário
 
