@@ -53,7 +53,7 @@ import { CulturaInfo, PragaInfo } from '../../culturas-pragas.models';
           </div>
           <div class="step-actions">
             <button class="btn" (click)="etapa.set(1)">← Voltar</button>
-            <button class="btn btn-primary" [disabled]="!ctx.pragaAtivaId()" (click)="etapa.set(3)">Próximo →</button>
+            <button class="btn btn-primary" [disabled]="!ctx.pragaAtivaId()" (click)="prepararConfiguracao()">Próximo →</button>
           </div>
         </div>
       }
@@ -62,9 +62,13 @@ import { CulturaInfo, PragaInfo } from '../../culturas-pragas.models';
         <div class="step-content">
           <p>Configure o cenário para <strong>{{ ctx.culturaSelecionada()?.nome }}</strong> ×
             <strong>{{ ctx.pragaSelecionada()?.nomeComum }}</strong>:</p>
+          <p class="form-help">Este formulário cria um novo cenário. Para alterar o nome de um cenário existente, use ✏️ na Central de Cenários.</p>
           <div class="form-grid">
             <label>Nome do cenário
-              <input type="text" [(ngModel)]="nome" placeholder="Ex.: Monitoramento Safra 2026/27" />
+              <input type="text" [(ngModel)]="nome" required placeholder="Digite o nome do novo cenário" />
+              @if (!nome.trim()) {
+                <small role="status">Preencha o nome do cenário para criar a planilha.</small>
+              }
             </label>
             <label>Responsável
               <input type="text" [(ngModel)]="usuario" />
@@ -92,8 +96,8 @@ import { CulturaInfo, PragaInfo } from '../../culturas-pragas.models';
           </div>
           <div class="step-actions">
             <button class="btn" (click)="etapa.set(2)">← Voltar</button>
-            <button class="btn btn-gold" (click)="criar('demo')" [disabled]="svc.salvando()">🎲 Dados Demo</button>
-            <button class="btn btn-primary" (click)="criar('zerado')" [disabled]="svc.salvando()">📋 Planilha Zerada</button>
+            <button class="btn btn-gold" (click)="criar('demo')" [disabled]="svc.salvando() || !nome.trim()">🎲 Dados Demo</button>
+            <button class="btn btn-primary" (click)="criar('zerado')" [disabled]="svc.salvando() || !nome.trim()">📋 Planilha Zerada</button>
           </div>
         </div>
       }
@@ -101,6 +105,7 @@ import { CulturaInfo, PragaInfo } from '../../culturas-pragas.models';
   `,
   styles: [`
     .wizard { margin-bottom: 20px; }
+    .form-help { font-size: 12px; color: var(--text-muted); }
     h2 { margin: 0 0 12px; font-size: 18px; }
     .steps-bar { display: flex; gap: 16px; margin-bottom: 16px; font-size: 13px; color: var(--text-muted);
       span.active { color: var(--accent-primary); font-weight: 700; } }
@@ -130,6 +135,7 @@ export class TelaInicialSelecaoComponent {
 
   public readonly etapa = signal(1);
   public nome = '';
+  private ultimoNomeSugerido = '';
   public usuario = 'Eng. Agr. Dr. Sérgio';
   public areaId = '';
   public numTalhoes = 10;
@@ -147,11 +153,27 @@ export class TelaInicialSelecaoComponent {
     }
   }
 
+  public prepararConfiguracao(): void {
+    const praga = this.ctx.pragaSelecionada();
+    const cultura = this.ctx.culturaSelecionada();
+    if (!praga || !cultura) return;
+    if (!this.nome.trim() || this.nome === this.ultimoNomeSugerido) {
+      const base = `Cenário ${cultura.nome} - ${praga.nomeComum}`;
+      const nomes = new Set(this.svc.cenarios().map((cenario) => cenario.nome.trim().toLocaleLowerCase('pt-BR')));
+      let sugestao = base;
+      let numero = 2;
+      while (nomes.has(sugestao.toLocaleLowerCase('pt-BR'))) sugestao = `${base} (${numero++})`;
+      this.nome = sugestao;
+      this.ultimoNomeSugerido = sugestao;
+    }
+    this.etapa.set(3);
+  }
+
   public async criar(modo: 'demo' | 'zerado'): Promise<void> {
     const praga = this.ctx.pragaSelecionada();
-    if (!praga) return;
-    await this.svc.criarCenario({
-      nome: this.nome || `Cenário ${praga.nomeComum}`,
+    if (!praga || !this.nome.trim() || this.svc.salvando()) return;
+    const criado = await this.svc.criarCenario({
+      nome: this.nome.trim(),
       usuarioNome: this.usuario,
       culturaId: praga.culturaId,
       pragaId: praga.id,
@@ -163,8 +185,11 @@ export class TelaInicialSelecaoComponent {
       fases: praga.fasesSugeridas,
       ativo: true,
     });
-    this.etapa.set(1);
-    this.nome = '';
+    if (criado) {
+      this.etapa.set(1);
+      this.nome = '';
+      this.ultimoNomeSugerido = '';
+    }
   }
 }
 

@@ -25,6 +25,7 @@
 
   @if (svc.cenarioAtivo(); as cenario) {
     <section class="active-scenario-context" aria-label="Contexto do cenário ativo">
+      <span>Cenário ativo:</span>
       <strong>{{ cenario.nome }}</strong>
       <span>{{ cenario.culturaNome || cenario.culturaId }} × {{ cenario.pragaNome || cenario.pragaId }}</span>
       <span>{{ cenario.numTalhoes }} talhões</span>
