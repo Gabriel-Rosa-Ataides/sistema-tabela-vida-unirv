@@ -19,6 +19,16 @@ O backend usa `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` e `PGDATABASE` (também
 
 ## Executar no Windows
 
+### Iniciar tudo com um arquivo
+
+Na raiz do projeto, clique com o botao direito em **INICIAR-SISTEMA.cmd** e escolha **Executar como administrador**. Aceite a permissao do Windows. O iniciador usa a pasta em que esta salvo, inicia o servico PostgreSQL, aguarda a API conectar ao banco, inicia o Angular e abre `http://localhost:4200/`.
+
+Os servidores ficam em segundo plano e voce pode fechar a janela do iniciador quando aparecer **Tudo pronto**. Execute o mesmo arquivo depois de reiniciar o computador. Se os servidores ja estiverem saudaveis, eles serao reaproveitados. Os logs ficam em `.runtime/backend.log`, `.runtime/backend.erro.log`, `.runtime/frontend.log` e `.runtime/frontend.erro.log`.
+
+A senha local ja esta configurada nesta maquina em `iniciar-local.cred.xml`, criptografada para o usuario Windows que a salvou. Esse arquivo e os logs ficam fora do Git. Em outro usuario ou computador, sera necessario informar a senha na primeira execucao. Node.js e PostgreSQL devem estar instalados; as dependencias npm serao instaladas automaticamente se a pasta `node_modules` nao existir.
+
+### Iniciar manualmente
+
 Instale as dependências uma vez em dois terminais na pasta do projeto:
 
 ```powershell

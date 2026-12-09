@@ -17,3 +17,5 @@
 Thumbs.db
 *.log
 *.pid
+.runtime/
+iniciar-local.cred.xml
