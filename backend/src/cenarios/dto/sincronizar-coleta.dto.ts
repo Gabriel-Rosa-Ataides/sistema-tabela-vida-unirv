@@ -63,6 +63,10 @@ export class AmostraColetaDto {
 }
 
 export class TalhaoColetaDto {
+  @IsOptional()
+  @IsInt()
+  public id?: number;
+
   @IsInt()
   @Min(1)
   public numeroTalhao!: number;
