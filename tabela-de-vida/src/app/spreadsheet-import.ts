@@ -1,5 +1,9 @@
 /** Lê planilhas XLSX sem dependência externa e converte linhas de fases/amostras em TSV. */
-export async function planilhaParaTextoTabular(arquivo: File, codigosFase: string[]): Promise<string> {
+export async function planilhaParaTextoTabular(
+  arquivo: File,
+  codigosFase: string[],
+  quantidadeAmostras = Number.MAX_SAFE_INTEGER,
+): Promise<string> {
   const zip = new DataView(await arquivo.arrayBuffer());
   const bytes = new Uint8Array(zip.buffer, zip.byteOffset, zip.byteLength);
   const eocd = localizarAssinatura(bytes, 0x06054b50);
@@ -7,7 +11,7 @@ export async function planilhaParaTextoTabular(arquivo: File, codigosFase: strin
 
   const quantidade = zip.getUint16(eocd + 10, true);
   const inicioDiretorio = zip.getUint32(eocd + 16, true);
-  const arquivos = new Map<string, { metodo: number; tamanho: number; local: number }>();
+  const arquivos = new Map<string, { metodo: number; tamanhoCompactado: number; local: number }>();
   let pos = inicioDiretorio;
   for (let i = 0; i < quantidade; i++) {
     if (zip.getUint32(pos, true) !== 0x02014b50) break;
@@ -17,7 +21,10 @@ export async function planilhaParaTextoTabular(arquivo: File, codigosFase: strin
     const nome = new TextDecoder().decode(bytes.subarray(pos + 46, pos + 46 + tamanhoNome));
     arquivos.set(nome, {
       metodo: zip.getUint16(pos + 10, true),
-      tamanho: zip.getUint32(pos + 24, true),
+      // No diretório central do ZIP, +20 é o tamanho comprimido e +24 é o
+      // tamanho original. O fluxo deflate precisa receber exatamente o bloco
+      // comprimido, sem consumir a entrada seguinte.
+      tamanhoCompactado: zip.getUint32(pos + 20, true),
       local: zip.getUint32(pos + 42, true),
     });
     pos += 46 + tamanhoNome + tamanhoExtra + tamanhoComentario;
@@ -29,7 +36,8 @@ export async function planilhaParaTextoTabular(arquivo: File, codigosFase: strin
     const inicio = entrada.local;
     const nomeLocal = zip.getUint16(inicio + 26, true);
     const extraLocal = zip.getUint16(inicio + 28, true);
-    const comprimido = bytes.subarray(inicio + 30 + nomeLocal + extraLocal, inicio + 30 + nomeLocal + extraLocal + entrada.tamanho);
+    const inicioDados = inicio + 30 + nomeLocal + extraLocal;
+    const comprimido = bytes.subarray(inicioDados, inicioDados + entrada.tamanhoCompactado);
     let dados: Uint8Array;
     if (entrada.metodo === 0) dados = comprimido;
     else if (entrada.metodo === 8) {
@@ -84,7 +92,9 @@ export async function planilhaParaTextoTabular(arquivo: File, codigosFase: strin
     let amostras: string[];
     if (codigo) {
       const posFase = valores.findIndex((v) => v.toLowerCase() === codigo!.toLowerCase());
-      amostras = valores.slice(posFase + 1).filter((v) => v !== '' && Number.isFinite(Number(v.replace(',', '.'))));
+      amostras = valores.slice(posFase + 1)
+        .filter((v) => v !== '' && Number.isFinite(Number(v.replace(',', '.'))))
+        .slice(0, quantidadeAmostras);
       indiceFase = Math.max(indiceFase, codigosFase.indexOf(codigo) + 1);
     } else {
       // Em matrizes comuns, a fase ocupa a primeira célula e as amostras vêm à direita.
@@ -94,7 +104,8 @@ export async function planilhaParaTextoTabular(arquivo: File, codigosFase: strin
       codigo = codigosFase[indiceFase];
       if (!codigo) continue;
       const valoresLinha = Array.from(celulas.entries()).filter(([col]) => col > primeiraColuna).map(([, v]) => v);
-      amostras = valoresLinha.filter((v) => v !== '' && Number.isFinite(Number(v.replace(',', '.'))));
+      amostras = valoresLinha.filter((v) => v !== '' && Number.isFinite(Number(v.replace(',', '.'))))
+        .slice(0, quantidadeAmostras);
       indiceFase++;
     }
     if (codigo && amostras.length) {

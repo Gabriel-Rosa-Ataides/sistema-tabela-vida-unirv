@@ -25,7 +25,7 @@ import { CulturaInfo, PragaInfo } from '../../culturas-pragas.models';
             @for (cultura of ctx.culturas(); track cultura.id) {
               <button class="card-option" [class.selected]="ctx.culturaAtivaId() === cultura.id"
                 (click)="selecionarCultura(cultura)">
-                <img class="catalog-image" [src]="cultura.imagem" [alt]="cultura.nome" loading="lazy" />
+                <img class="catalog-image" [src]="cultura.imagem" [alt]="cultura.nome" loading="eager" />
                 <strong>{{ cultura.nome }}</strong>
                 <small><em>{{ cultura.nomeCientifico }}</em> · {{ cultura.familia }}</small>
                 <span class="badge badge-active">{{ cultura.pragas.length }} pragas</span>
@@ -43,7 +43,7 @@ import { CulturaInfo, PragaInfo } from '../../culturas-pragas.models';
             @for (praga of ctx.culturaSelecionada()?.pragas ?? []; track praga.id) {
               <button class="card-option" [class.selected]="ctx.pragaAtivaId() === praga.id"
                 (click)="selecionarPraga(praga)">
-                <img class="catalog-image pest" [src]="praga.imagem" [alt]="praga.nomeComum" loading="lazy" />
+                <img class="catalog-image pest" [src]="praga.imagem" [alt]="praga.nomeComum" loading="eager" />
                 <strong>{{ praga.nomeComum }}</strong>
                 <small><em>{{ praga.nomeCientifico }}</em></small>
                 <small>{{ praga.ordem }}</small>

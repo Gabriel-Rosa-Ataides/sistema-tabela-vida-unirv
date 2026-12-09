@@ -4,6 +4,8 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LifeTableService } from '../../life-table.service';
 import { CenarioAnalitico } from '../../life-table.models';
+import { computeAllPlotLifeTables } from '../../life-table.math';
+import { computeFactorAnalysis } from '../../factor-analysis.math';
 
 @Component({
   selector: 'app-cenarios-analiticos',
@@ -23,8 +25,13 @@ import { CenarioAnalitico } from '../../life-table.models';
             <span class="indicator" [class.on]="cenario.ativo">●</span>
             <div class="info">
               @if (editandoId() === cenario.id) {
-                <input type="text" [(ngModel)]="editNome" class="edit-inline" (click)="$event.stopPropagation()" />
-                <input type="text" [(ngModel)]="editUsuario" class="edit-inline small" (click)="$event.stopPropagation()" />
+                <div class="edit-fields" (click)="$event.stopPropagation()">
+                  <input type="text" [(ngModel)]="editNome" class="edit-inline" aria-label="Nome do cenário" />
+                  <input type="text" [(ngModel)]="editUsuario" class="edit-inline" aria-label="Responsável" />
+                  <input type="datetime-local" [(ngModel)]="editCriadoEm" class="edit-inline small" aria-label="Data e hora" />
+                  <textarea [(ngModel)]="editObservacoes" class="edit-inline edit-observacoes" aria-label="Observações"
+                    placeholder="Observações"></textarea>
+                </div>
               } @else {
                 <strong>{{ cenario.nome }}</strong>
                 <small>{{ cenario.usuarioNome }} · {{ cenario.culturaNome }} × {{ cenario.pragaNome }}</small>
@@ -54,6 +61,7 @@ import { CenarioAnalitico } from '../../life-table.models';
                 <div><label>Observações</label><span>{{ cenario.observacoes || '—' }}</span></div>
                 <div><label>Fases</label><span>{{ cenario.fases.length }} estágios</span></div>
                 <div><label>Total pontos</label><span class="mono">{{ cenario.numTalhoes * cenario.numAmostrasPorTalhao }}</span></div>
+                <div><label>Estágio crítico · Podoler &amp; Rogers</label><span>{{ estagioCritico(cenario) }}</span></div>
               </div>
               @if (cenario.talhoes.length > 0) {
                 <table class="data-table">
@@ -105,6 +113,8 @@ import { CenarioAnalitico } from '../../life-table.models';
     .edit-inline { padding: 4px 8px; border: 1px solid var(--accent-primary); border-radius: 4px; font-size: 13px;
       &.small { font-size: 12px; }
     }
+    .edit-fields { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 4px; }
+    .edit-observacoes { min-height: 32px; resize: vertical; font: inherit; }
     .cenario-detalhe { padding: 12px 14px; background: #fafaf6; border-top: 1px solid var(--border-color); }
     .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
       label { font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; }
@@ -121,6 +131,8 @@ export class CenariosAnaliticosComponent {
   public filtro = '';
   public editNome = '';
   public editUsuario = '';
+  public editCriadoEm = '';
+  public editObservacoes = '';
 
   public cenariosFiltrados(): CenarioAnalitico[] {
     const f = this.filtro.toLowerCase();
@@ -142,14 +154,28 @@ export class CenariosAnaliticosComponent {
     this.editandoId.set(cenario.id);
     this.editNome = cenario.nome;
     this.editUsuario = cenario.usuarioNome;
+    this.editCriadoEm = this.paraDataHoraLocal(cenario.criadoEm);
+    this.editObservacoes = cenario.observacoes ?? '';
   }
 
   public async salvarEdicao(cenario: CenarioAnalitico): Promise<void> {
     await this.svc.atualizarMetadadosCenario(cenario.id, {
       nome: this.editNome,
       usuarioNome: this.editUsuario,
+      // O banco usa timestamp sem fuso; manter a hora local evita deslocá-la
+      // ao serializar datetime-local como UTC antes do UPDATE.
+      criadoEm: this.editCriadoEm || cenario.criadoEm,
+      observacoes: this.editObservacoes.trim() || null,
     });
     this.editandoId.set(null);
+  }
+
+  private paraDataHoraLocal(valor: string): string {
+    const data = new Date(valor);
+    if (Number.isNaN(data.getTime())) return '';
+    return new Date(data.getTime() - data.getTimezoneOffset() * 60_000)
+      .toISOString()
+      .slice(0, 16);
   }
 
   public abrirColeta(cenario: CenarioAnalitico): void {
@@ -158,6 +184,12 @@ export class CenariosAnaliticosComponent {
 
   public somaFase(talhao: { contagens: Record<string, number[]> }, codigoFase: string): number {
     return (talhao.contagens[codigoFase] ?? []).reduce((a, v) => a + (Number(v) || 0), 0);
+  }
+
+  public estagioCritico(cenario: CenarioAnalitico): string {
+    const tabelas = computeAllPlotLifeTables(cenario.talhoes, cenario.fases);
+    const codigo = computeFactorAnalysis(tabelas, cenario.fases).faseCritica;
+    return cenario.fases.find((fase) => fase.codigoFase === codigo)?.label ?? 'Indeterminado';
   }
 }
 

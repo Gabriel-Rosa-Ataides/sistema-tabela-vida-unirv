@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, signal, OnDestroy, AfterViewInit, 
 import { FormsModule } from '@angular/forms';
 import { LifeTableService } from '../../life-table.service';
 import { SelecaoContextService } from '../../selecao-context.service';
+import { UnirvExperimentalArea } from '../../culturas-pragas.models';
 import { ModoImportacao } from '../../life-table.models';
 import * as L from 'leaflet';
 import { planilhaParaTextoTabular } from '../../spreadsheet-import';
@@ -81,6 +82,22 @@ import { planilhaParaTextoTabular } from '../../spreadsheet-import';
 
             <div class="map-panel card-box">
               <h3>🗺️ Mapa de Coleta</h3>
+              <div class="areas-grid" aria-label="Estações experimentais UniRV">
+                @for (area of ctx.areasUnirv(); track area.id) {
+                  <button class="area-card" [class.selected]="areaSelecionadaId() === area.id"
+                    (click)="selecionarArea(area)" [attr.aria-label]="area.nomeCurto + ', ' + area.areaHa + ' hectares'">
+                    <strong>{{ area.nomeCurto }}</strong>
+                    <small>{{ area.areaHa }} ha · {{ contarTalhoesDaArea(area.id) }} talhões</small>
+                  </button>
+                }
+              </div>
+              <button class="btn map-move-toggle" [class.btn-primary]="modoRealocacao()"
+                (click)="alternarModoRealocacao()">
+                {{ modoRealocacao() ? '✖ Cancelar realocação' : '📍 Clique no Mapa: Mudar Região do Talhão' }}
+              </button>
+              @if (modoRealocacao()) {
+                <p class="map-mode-banner" role="status">Modo de realocação ativo — clique no mapa para mover o talhão selecionado.</p>
+              }
               <div #mapContainer class="map-container"></div>
               <div class="coords-list">
                 @for (a of talhao.amostras; track a.indiceAmostra) {
@@ -142,6 +159,16 @@ import { planilhaParaTextoTabular } from '../../spreadsheet-import';
     .fase-label { font-weight: 700; font-size: 12px; }
     .btn-icon { border: none; background: none; color: var(--accent-danger); cursor: pointer; font-size: 16px; font-weight: 700; padding: 2px 6px; }
     .map-panel { h3 { margin: 0 0 8px; font-size: 14px; } }
+    .areas-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
+    .area-card { min-width: 0; padding: 6px 8px; border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+      background: #fff; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+      strong { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      small { color: var(--text-muted); font-size: 10px; }
+      &:hover, &.selected { border-color: var(--accent-primary); background: #f0f6ef; }
+    }
+    .map-move-toggle { width: 100%; margin-bottom: 6px; }
+    .map-mode-banner { margin: 0 0 6px; padding: 6px 8px; border: 1px solid #a8d5ae; border-radius: var(--radius-sm);
+      background: #e6f4ea; color: #1e6b34; font-size: 11px; }
     .map-container { height: 300px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-bottom: 8px; }
     .coords-list { max-height: 200px; overflow-y: auto; }
     .coord-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 12px;
@@ -166,6 +193,8 @@ export class ColetaDadosComponent implements AfterViewInit, OnDestroy {
   private markersLayer: L.LayerGroup | null = null;
   private mapInitTimer: ReturnType<typeof setTimeout> | null = null;
   private destroyed = false;
+  public readonly areaSelecionadaId = signal<string | null>(null);
+  public readonly modoRealocacao = signal(false);
 
   public novaFaseNome = '';
   public mostrarImportModal = signal(false);
@@ -196,6 +225,7 @@ export class ColetaDadosComponent implements AfterViewInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this.destroyed = true;
+    this.modoRealocacao.set(false);
     if (this.mapInitTimer !== null) {
       clearTimeout(this.mapInitTimer);
       this.mapInitTimer = null;
@@ -241,6 +271,23 @@ export class ColetaDadosComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  public contarTalhoesDaArea(areaId: string): number {
+    return (this.svc.cenarioAtivo()?.talhoes ?? []).filter(
+      (talhao) => talhao.areaExperimentalId === areaId,
+    ).length;
+  }
+
+  public selecionarArea(area: UnirvExperimentalArea): void {
+    this.areaSelecionadaId.set(area.id);
+    this.map?.flyTo([area.latitude, area.longitude], Math.max(14, this.map.getZoom()), {
+      duration: 0.6,
+    });
+  }
+
+  public alternarModoRealocacao(): void {
+    this.modoRealocacao.update((ativo) => !ativo);
+  }
+
   public preencherExemplo(): void {
     const cenario = this.svc.cenarioAtivo();
     if (!cenario) return;
@@ -259,7 +306,11 @@ export class ColetaDadosComponent implements AfterViewInit, OnDestroy {
     if (!arquivo || !cenario) return;
     try {
       if (/\.xlsx$/i.test(arquivo.name)) {
-        this.importTexto = await planilhaParaTextoTabular(arquivo, cenario.fases.map((fase) => fase.codigoFase));
+        this.importTexto = await planilhaParaTextoTabular(
+          arquivo,
+          cenario.fases.map((fase) => fase.codigoFase),
+          cenario.numAmostrasPorTalhao,
+        );
       } else {
         this.importTexto = await arquivo.text();
       }
@@ -287,6 +338,9 @@ export class ColetaDadosComponent implements AfterViewInit, OnDestroy {
     if (this.destroyed || !this.mapContainerRef?.nativeElement) return;
     const areas = this.ctx.areasUnirv();
     const centro = areas.length > 0 ? [areas[0].latitude, areas[0].longitude] as [number, number] : [-17.7865, -50.962] as [number, number];
+    this.areaSelecionadaId.set(
+      this.svc.cenarioAtivo()?.areaExperimentalId ?? areas[0]?.id ?? null,
+    );
 
     this.map = L.map(this.mapContainerRef.nativeElement, {
       // A aba desmonta o componente ao navegar. Zoom animado agenda um callback
@@ -313,15 +367,22 @@ export class ColetaDadosComponent implements AfterViewInit, OnDestroy {
         fillOpacity: 0.1,
       }).addTo(this.map!).bindTooltip(area.nomeCurto);
     }
+    if (areas.length > 0) {
+      this.map.fitBounds(
+        L.latLngBounds(areas.map((area) => [area.latitude, area.longitude] as [number, number])).pad(0.1),
+        { animate: false },
+      );
+    }
 
     this.markersLayer = L.layerGroup().addTo(this.map);
     this.atualizarMarcadores();
 
     this.map.on('click', (e: L.LeafletMouseEvent) => {
+      if (!this.modoRealocacao()) return;
       const talhao = this.talhaoAtual();
       if (talhao) {
-        this.svc.movePlotToCoordinates(talhao.numeroTalhao, e.latlng.lat, e.latlng.lng);
-        setTimeout(() => this.atualizarMarcadores(), 500);
+        this.modoRealocacao.set(false);
+        void this.realocarTalhao(talhao.numeroTalhao, e.latlng.lat, e.latlng.lng);
       }
     });
   }
@@ -347,9 +408,13 @@ export class ColetaDadosComponent implements AfterViewInit, OnDestroy {
     }
 
     if (bounds.length > 0) {
-      L.polygon(bounds, { color: '#b8860b', weight: 2, fillOpacity: 0.05 }).addTo(this.markersLayer);
-      this.map.fitBounds(L.latLngBounds(bounds).pad(0.3));
+      L.polygon(bounds, { color: '#b8860b', weight: 2, dashArray: '6, 6', fillOpacity: 0.05 }).addTo(this.markersLayer);
     }
+  }
+
+  private async realocarTalhao(numeroTalhao: number, latitude: number, longitude: number): Promise<void> {
+    await this.svc.movePlotToCoordinates(numeroTalhao, latitude, longitude);
+    this.atualizarMarcadores();
   }
 }
 
