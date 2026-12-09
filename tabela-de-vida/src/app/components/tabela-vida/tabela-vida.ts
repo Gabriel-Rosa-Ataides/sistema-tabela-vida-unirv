@@ -28,6 +28,14 @@ import { LifeTableService } from '../../life-table.service';
           </div>
         </div>
 
+        <p class="mode-explanation" role="status">
+          @if (svc.useSpreadsheet100rx()) {
+            Modo planilha encadeada: cálculo pela coorte normalizada. Os valores podem coincidir com o modo ecológico.
+          } @else {
+            Modo ecológico: 100rx = 100 × dx / L₀ do talhão.
+          }
+        </p>
+
         @if (tabelaAtual(); as tabela) {
           <div class="summary-cards">
             <div class="card-box kpi">
@@ -41,6 +49,10 @@ import { LifeTableService } from '../../life-table.service';
             <div class="card-box kpi">
               <label>Mortalidade</label>
               <span class="mono">{{ tabela.mortalidadeTotalPercentual | number:'1.2-2' }}%</span>
+            </div>
+            <div class="card-box kpi">
+              <label>Total de mortos (Σdx)</label>
+              <span class="mono">{{ tabela.totalMortos }}</span>
             </div>
             <div class="card-box kpi">
               <label>K total</label>
@@ -105,6 +117,7 @@ import { LifeTableService } from '../../life-table.service';
   `,
   styles: [`
     .tv-panel { }
+    .mode-explanation { font-size: 12px; color: var(--text-muted); margin: 0 0 12px; }
     .tv-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;
       h2 { margin: 0; font-size: 16px; } }
     .tv-controls { display: flex; align-items: center; gap: 12px;

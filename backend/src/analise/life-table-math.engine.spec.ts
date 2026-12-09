@@ -82,5 +82,47 @@ describe('LifeTableMathEngine (Validação dados.xlsx - Cenário 1)', () => {
     // Para N3 (idx 3): Lfinal=36, 100qx=36.842105... -> MIx = 36 * (36.842105 / 63.157895) = 21
     expect(analise.tabelaMedia.linhas[3].MIx).toBeCloseTo(21, 4);
   });
+
+  it('encadeia a coorte normalizada da planilha em cada talhão, sem usar L0 de outro talhão', () => {
+    const segundo = { ...talhao1, numeroTalhao: 2, contagens: {
+      Ov: [10], N1: [20], N2: [5], N3: [15], N4: [0], Ad: [50],
+    } };
+    const resultado = engine.computeCompleteAnalysis([talhao1, segundo], fasesPadrao, true);
+    const primeira = resultado.tabelasPorTalhao[0];
+    const outra = resultado.tabelasPorTalhao[1];
+    // Planilha: coorte U=1000; V=U*dx/Lx; rx=100*V/1000; próximo U=U-V.
+    expect(primeira.linhas[0].r100x).toBeCloseTo(36.6336633663, 8);
+    expect(primeira.linhas[1].r100x).toBeCloseTo(2.9702970297, 8);
+    expect(outra.L0).toBe(100);
+    expect(outra.linhas[0].r100x).toBeCloseTo(10, 8);
+    expect(outra.linhas[1].r100x).toBeCloseTo(20, 8);
+    const padrao = engine.computeCompleteAnalysis([talhao1, segundo], fasesPadrao, false);
+    outra.linhas.forEach((linha, i) => expect(linha.r100x).toBeCloseTo(padrao.tabelasPorTalhao[1].linhas[i].r100x, 8));
+  });
+
+  it('calcula médias e MIx para talhões distintos e trata cadeia zerada', () => {
+    const outro = { ...talhao1, numeroTalhao: 2, contagens: {
+      Ov: [10], N1: [20], N2: [5], N3: [15], N4: [0], Ad: [50],
+    } };
+    const resultado = engine.computeCompleteAnalysis([talhao1, outro], fasesPadrao, false);
+    const t1 = resultado.tabelasPorTalhao[0];
+    const t2 = resultado.tabelasPorTalhao[1];
+    const media = resultado.tabelaMedia;
+    for (let i = 0; i < fasesPadrao.length - 1; i++) {
+      const linha = media.linhas[i];
+      expect(linha.LxMedio).toBeCloseTo((t1.linhas[i].Lx + t2.linhas[i].Lx) / 2, 10);
+      expect(linha.dxMedio).toBeCloseTo((t1.linhas[i].dx + t2.linhas[i].dx) / 2, 10);
+      const esperado = linha.q100x < 100 ? media.LfinalMedio * linha.q100x / (100 - linha.q100x) : 0;
+      expect(linha.MIx).toBeCloseTo(esperado, 10);
+      expect(linha.percentualMIx).toBeCloseTo(100 * esperado / media.L0Medio, 10);
+    }
+    const cadeiaZerada = { ...outro, contagens: { Ov: [10], N1: [0], N2: [0], N3: [0], N4: [0], Ad: [0] } };
+    for (const modo of [false, true]) {
+      const linhas = engine.computeLifeTableForPlot(cadeiaZerada, fasesPadrao, modo).linhas;
+      for (const linha of linhas) {
+        for (const valor of [linha.lx, linha.q100x, linha.r100x, linha.Sx, linha.kx]) expect(Number.isFinite(valor)).toBe(true);
+      }
+    }
+  });
 });
 

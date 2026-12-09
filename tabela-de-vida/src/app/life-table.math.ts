@@ -72,6 +72,10 @@ export function computeLifeTableForPlot(
       ? l0ReferenciaPlanilha
       : L0;
 
+  // A planilha também apresenta a coorte normalizada (1000 indivíduos):
+  // Vx = Ux * dx / Lx, U(x+1) = Ux - Vx, 100rx = 100 * Vx / U0.
+  let coorteNormalizada = L0 > 0 ? 1000 : 0;
+
   let kTotal = 0;
   let totalMortos = 0;
   let maiorK = -1;
@@ -85,7 +89,11 @@ export function computeLifeTableForPlot(
 
     const lx = L0 > 0 ? (100 * lxAtual) / L0 : 0;
     const q100x = !isTerminal && lxAtual > 0 ? (100 * dxAtual) / lxAtual : 0;
-    const r100x = !isTerminal && base100rx > 0 ? (100 * dxAtual) / base100rx : 0;
+    const mortosNormalizados = !isTerminal && lxAtual > 0 ? coorteNormalizada * dxAtual / lxAtual : 0;
+    const r100x = usarPlanilha
+      ? (100 * mortosNormalizados) / 1000
+      : (!isTerminal && base100rx > 0 ? (100 * dxAtual) / base100rx : 0);
+    coorteNormalizada = Math.max(0, coorteNormalizada - mortosNormalizados);
     const Sx = !isTerminal && lxAtual > 0 ? sobreviventes / lxAtual : 0;
     const kx =
       !isTerminal && lxAtual > 0 && sobreviventes > 0

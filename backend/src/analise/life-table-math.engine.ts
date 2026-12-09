@@ -162,6 +162,8 @@ export class LifeTableMathEngine {
         ? l0ReferenciaPlanilha
         : L0;
 
+    let coorteNormalizada = L0 > 0 ? 1000 : 0;
+
     let kTotal = 0;
     let totalMortos = 0;
     let maiorK = -1;
@@ -175,7 +177,11 @@ export class LifeTableMathEngine {
       // RN016: evita divisão por zero e log10 de valores não positivos.
       const lxPerc = L0 > 0 ? (100 * lxAtual) / L0 : 0;
       const q100x = !isTerminal && lxAtual > 0 ? (100 * dxAtual) / lxAtual : 0;
-      const r100x = !isTerminal && base100rx > 0 ? (100 * dxAtual) / base100rx : 0;
+      const mortosNormalizados = !isTerminal && lxAtual > 0 ? coorteNormalizada * dxAtual / lxAtual : 0;
+      const r100x = usarPlanilha
+        ? (100 * mortosNormalizados) / 1000
+        : (!isTerminal && base100rx > 0 ? (100 * dxAtual) / base100rx : 0);
+      coorteNormalizada = Math.max(0, coorteNormalizada - mortosNormalizados);
       const sobreviventes = lxAtual - dxAtual;
       const Sx = !isTerminal && lxAtual > 0 ? sobreviventes / lxAtual : 0;
       const kx =
