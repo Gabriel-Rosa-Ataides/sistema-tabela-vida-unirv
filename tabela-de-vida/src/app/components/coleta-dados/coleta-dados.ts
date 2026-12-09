@@ -83,6 +83,7 @@ import { planilhaParaTextoTabular } from '../../spreadsheet-import';
 
             <div class="map-panel card-box">
               <h3>🗺️ Mapa de Coleta</h3>
+              <button class="btn map-move-toggle" (click)="verAreasUnirv()">Ver 4 Áreas UniRV</button>
               <div class="areas-grid" aria-label="Estações experimentais UniRV">
                 @for (area of ctx.areasUnirv(); track area.id) {
                   <button class="area-card" [class.selected]="areaSelecionadaId() === area.id"
@@ -283,6 +284,13 @@ export class ColetaDadosComponent implements AfterViewInit, OnDestroy {
     this.map?.flyTo([area.latitude, area.longitude], Math.max(14, this.map.getZoom()), {
       duration: 0.6,
     });
+  }
+
+  public verAreasUnirv(): void {
+    const areas = this.ctx.areasUnirv();
+    if (this.map && areas.length) {
+      this.map.fitBounds(L.latLngBounds(areas.map((area) => [area.latitude, area.longitude] as [number, number])).pad(0.1), { animate: false });
+    }
   }
 
   public alternarModoRealocacao(): void {

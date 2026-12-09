@@ -118,10 +118,10 @@ export class MatrizKComponent {
           } }</tbody>
         </table></div>
         <div class="table-scroll card-box"><table class="data-table">
-          <thead><tr><th>Estágio</th><th class="num">n</th><th class="num">r</th><th class="num">t</th><th class="num">p (bilateral)</th><th class="num">R²</th><th class="num">bᵢ</th><th class="num">EP(bᵢ)</th><th>Interpretação (α=0,05)</th></tr></thead>
+          <thead><tr><th>Estágio</th><th class="num">n</th><th class="num">gl</th><th class="num">r</th><th class="num">t</th><th class="num">p (bilateral)</th><th class="num">R²</th><th class="num">bᵢ</th><th class="num">EP(bᵢ)</th><th>Interpretação (α=0,05)</th></tr></thead>
           <tbody>@for (fase of svc.factorAnalysis().porFase; track fase.codigoFase) {
             <tr [class.critical-row]="fase.codigoFase === svc.factorAnalysis().faseCritica">
-              <th>{{ fase.codigoFase }} <small>{{ fase.label }}</small></th><td class="num">{{ svc.factorAnalysis().n }}</td>
+              <th>{{ fase.codigoFase }} <small>{{ fase.label }}</small></th><td class="num">{{ svc.factorAnalysis().n }}</td><td class="num">{{ fase.glErro }}</td>
               <td class="num mono">{{ fase.r | number:'1.4-4' }}</td><td class="num mono">{{ formatar(fase.t) }}</td>
               <td class="num mono">{{ formatarProb(fase.pCorrelacao) }}</td><td class="num mono">{{ fase.r2 | number:'1.4-4' }}</td>
               <td class="num mono">{{ fase.bi | number:'1.4-4' }}</td><td class="num mono">{{ fase.erroPadraoBi | number:'1.4-4' }}</td>
@@ -178,8 +178,15 @@ export class CorrelacaoFatorComponent {
       tB, pB: tB === null ? fase.pAnova : twoSidedTProbability(tB, gl), bInferior: fase.bi - critico * seB, bSuperior: fase.bi + critico * seB };
   }
   private tCritico95(gl: number): number {
-    const tabela = [0, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042];
-    return tabela[gl] ?? 1.96;
+    // Inverte a distribuição t para todos os graus de liberdade permitidos.
+    let inferior = 0;
+    let superior = 20;
+    for (let i = 0; i < 60; i++) {
+      const meio = (inferior + superior) / 2;
+      if (twoSidedTProbability(meio, gl) > 0.05) inferior = meio;
+      else superior = meio;
+    }
+    return (inferior + superior) / 2;
   }
   public correlacaoFases(faseA: string, faseB: string): number | null {
     if (faseA === faseB) return 1;
@@ -218,7 +225,13 @@ export class CorrelacaoFatorComponent {
       <section class="analysis-panel">
         <header><h2>Estágio crítico e dispersão de kx × Ktotal</h2><p>Inclinação bᵢ da regressão de kx em Ktotal e dispersão observada por estágio.</p></header>
         @if (svc.factorAnalysis().faseCritica; as critica) {
-          <div class="critical-banner"><span>Estágio crítico estimado</span><strong>{{ critica }}</strong><small>Maior inclinação positiva bᵢ entre os estágios analisáveis.</small></div>
+          <div class="critical-banner"><span>Estágio crítico estimado</span><strong>{{ critica }}</strong><small>Maior inclinação positiva bᵢ entre os estágios analisáveis.</small>
+            @for (fase of svc.factorAnalysis().porFase; track fase.codigoFase) {
+              @if (fase.codigoFase === critica) {
+                <span>bᵢ: {{ fase.bi | number:'1.4-4' }} · R²: {{ fase.r2 | number:'1.4-4' }} · r: {{ fase.r | number:'1.4-4' }} · F: {{ fase.F === null ? '—' : (fase.F | number:'1.4-4') }}</span>
+              }
+            }
+          </div>
         } @else { <div class="empty-note">Não há dados suficientes para identificar um estágio crítico. Registre contagens em mais talhões.</div> }
         <div class="slope-chart card-box">
           <h3>Inclinações bᵢ por estágio</h3>

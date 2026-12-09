@@ -427,8 +427,15 @@ export class LifeTableMathEngine {
   }
 
   private tCritico95(gl: number): number {
-    const tabela = [0, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042];
-    return tabela[gl] ?? 1.96;
+    if (gl <= 0) return 0;
+    let inferior = 0;
+    let superior = 20;
+    for (let i = 0; i < 60; i++) {
+      const meio = (inferior + superior) / 2;
+      if (pBilateralT(meio, gl) > 0.05) inferior = meio;
+      else superior = meio;
+    }
+    return (inferior + superior) / 2;
   }
 
   private calcularEstatisticas(valores: number[]): {

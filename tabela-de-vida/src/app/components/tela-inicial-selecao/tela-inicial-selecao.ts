@@ -94,10 +94,13 @@ import { CulturaInfo, PragaInfo } from '../../culturas-pragas.models';
             📊 Total: <strong>{{ numTalhoes }}T × {{ numAmostras }}A = {{ numTalhoes * numAmostras }}</strong> pontos amostrais
             · <strong>{{ numTalhoes * numAmostras * (ctx.pragaSelecionada()?.fasesSugeridas?.length ?? 6) }}</strong> células
           </div>
+          @if (!dimensionamentoValido()) {
+            <p role="status">Informe de 2 a 50 talhões e de 1 a 100 amostras por talhão, usando números inteiros.</p>
+          }
           <div class="step-actions">
             <button class="btn" (click)="etapa.set(2)">← Voltar</button>
-            <button class="btn btn-gold" (click)="criar('demo')" [disabled]="svc.salvando() || !nome.trim()">🎲 Dados Demo</button>
-            <button class="btn btn-primary" (click)="criar('zerado')" [disabled]="svc.salvando() || !nome.trim()">📋 Planilha Zerada</button>
+            <button class="btn btn-gold" (click)="criar('demo')" [disabled]="svc.salvando() || !nome.trim() || !dimensionamentoValido()">🎲 Dados Demo</button>
+            <button class="btn btn-primary" (click)="criar('zerado')" [disabled]="svc.salvando() || !nome.trim() || !dimensionamentoValido()">📋 Planilha Zerada</button>
           </div>
         </div>
       }
@@ -169,9 +172,14 @@ export class TelaInicialSelecaoComponent {
     this.etapa.set(3);
   }
 
+  public dimensionamentoValido(): boolean {
+    return Number.isInteger(this.numTalhoes) && this.numTalhoes >= 2 && this.numTalhoes <= 50 &&
+      Number.isInteger(this.numAmostras) && this.numAmostras >= 1 && this.numAmostras <= 100;
+  }
+
   public async criar(modo: 'demo' | 'zerado'): Promise<void> {
     const praga = this.ctx.pragaSelecionada();
-    if (!praga || !this.nome.trim() || this.svc.salvando()) return;
+    if (!praga || !this.nome.trim() || !this.dimensionamentoValido() || this.svc.salvando()) return;
     const criado = await this.svc.criarCenario({
       nome: this.nome.trim(),
       usuarioNome: this.usuario,
