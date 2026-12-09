@@ -195,7 +195,11 @@ export class LifeTableService {
       await this.carregarCenariosDoBackend();
       this.mensagemSucesso.set('Cenário excluído com sucesso.');
     } catch (erro) {
-      this.tratarErroHttp(erro, 'Falha ao excluir cenário.');
+      if (erro instanceof HttpErrorResponse && erro.status === 400) {
+        this.mensagemErro.set(String(erro.error?.erro ?? 'Não é possível excluir o último cenário.'));
+      } else {
+        this.tratarErroHttp(erro, 'Falha ao excluir cenário.');
+      }
     } finally {
       this.salvando.set(false);
     }

@@ -50,7 +50,7 @@ import { computeFactorAnalysis } from '../../factor-analysis.math';
                 <button class="btn" (click)="iniciarEdicao(cenario)">✏️</button>
                 <button class="btn" (click)="svc.duplicarCenario(cenario.id)">📋</button>
                 <button class="btn btn-danger" (click)="svc.excluirCenario(cenario.id)"
-                  [disabled]="svc.cenarios().length <= 1">🗑️</button>
+                  [disabled]="svc.salvando()" aria-label="Excluir cenário">🗑️</button>
               }
             </div>
           </div>
