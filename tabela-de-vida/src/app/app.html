@@ -41,6 +41,9 @@
   }
 
   <main class="main-content">
+    @if (svc.cenarioSemContagens() && svc.abaAtiva() !== 'cenarios') {
+      <p role="status">Este cenário está com todas as contagens zeradas. Digite ou importe dados na aba Coleta para calcular os resultados.</p>
+    }
     @if (ctx.carregando() || svc.carregando()) {
       <div class="loading-box">Carregando dados do PostgreSQL...</div>
     } @else {

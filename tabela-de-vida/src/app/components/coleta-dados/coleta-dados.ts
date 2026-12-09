@@ -63,6 +63,7 @@ import { planilhaParaTextoTabular } from '../../spreadsheet-import';
                           <td class="num">
                             <input type="number" class="cell-input mono"
                               [value]="getCellValue(talhao, fase.codigoFase, a.indiceAmostra)"
+                              (input)="onCellChange($event, talhao.numeroTalhao, fase.codigoFase, a.indiceAmostra, false)"
                               (change)="onCellChange($event, talhao.numeroTalhao, fase.codigoFase, a.indiceAmostra)"
                               min="0" />
                           </td>
@@ -248,9 +249,9 @@ export class ColetaDadosComponent implements AfterViewInit, OnDestroy {
     return (talhao.contagens[fase] ?? []).reduce((a, v) => a + (Number(v) || 0), 0);
   }
 
-  public onCellChange(event: Event, numeroTalhao: number, fase: string, idx: number): void {
+  public onCellChange(event: Event, numeroTalhao: number, fase: string, idx: number, persistir = true): void {
     const valor = Number((event.target as HTMLInputElement).value) || 0;
-    this.svc.updateSampleValue(numeroTalhao, fase, idx, valor);
+    void this.svc.updateSampleValue(numeroTalhao, fase, idx, valor, persistir);
   }
 
   public onCoordChange(event: Event, num: number, idx: number, tipo: 'lat' | 'lng'): void {

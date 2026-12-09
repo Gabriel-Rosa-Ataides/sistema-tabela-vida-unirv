@@ -51,6 +51,13 @@ export class LifeTableService {
     () => this.cenarioAtivo()?.talhoes ?? [],
   );
 
+  public readonly cenarioSemContagens = computed(() => {
+    const cenario = this.cenarioAtivo();
+    return !!cenario && !cenario.talhoes.some((talhao) =>
+      Object.values(talhao.contagens).some((valores) => valores.some((valor) => Number(valor) > 0)),
+    );
+  });
+
   public readonly talhaoAtual = computed<PlotData | null>(() => {
     const talhoes = this.talhoesAtivos();
     const num = this.talhaoSelecionadoNumero();
@@ -200,6 +207,7 @@ export class LifeTableService {
     codigoFase: string,
     indiceAmostra: number,
     valorBruto: number,
+    persistir = true,
   ): Promise<void> {
     const cenario = this.cenarioAtivo();
     if (!cenario) return;
@@ -227,6 +235,7 @@ export class LifeTableService {
       }),
     );
 
+    if (!persistir) return;
     try {
       await firstValueFrom(
         this.http.patch(
